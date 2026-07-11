@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPK WASPAS - Prioritas Wilayah Pembinaan UMKM Kota Denpasar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--g:#143e53;--g2:#1f6f3f;--g3:#2e9e5b;--bg:#f4f8f5;--line:#cfe0d6;}
+  *{box-sizing:border-box;font-family:'Segoe UI',Inter,sans-serif;}
+  body{margin:0;background:var(--bg);color:#1a2b22;}
+  header{background:linear-gradient(120deg,var(--g),var(--g2));color:#fff;padding:22px 28px;}
+  header h1{margin:0;font-size:20px;}
+  header p{margin:6px 0 0;font-size:13px;opacity:.9;}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  h2{color:#000;font-size:16px;border-left:4px solid var(--g3);padding-left:10px;margin:0 0 12px;}
+  table{border-collapse:collapse;width:100%;font-size:13px;}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;}
+  th{background:#e8f2ec;color:#000;}
+  td:first-child,th:first-child{text-align:left;}
+  input[type=number]{width:92px;padding:4px;border:1px solid var(--line);border-radius:6px;text-align:right;}
+  input.wt{width:70px;}
+  .btn{background:var(--g2);color:#fff;border:none;padding:10px 18px;border-radius:8px;font-size:14px;cursor:pointer;margin-right:8px;}
+  .btn:hover{background:var(--g);}
+  .btn.sec{background:#fff;color:var(--g);border:1px solid var(--g2);}
+  .muted{color:#5a6b62;font-size:12px;}
+  .rank1{background:#d7efdf;font-weight:bold;}
+  .badge{display:inline-block;background:var(--g3);color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;}
+  .wsum{font-weight:bold;}
+  .ok{color:var(--g2);}.bad{color:#b3261e;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr;}}
+  .foot{font-size:11px;color:#5a6b62;text-align:center;margin:10px 0 30px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistem Pendukung Keputusan: Prioritas Wilayah Pembinaan UMKM Kota Denpasar</h1>
+  <p>Metode WASPAS (Weighted Aggregated Sum Product Assessment) - Decision Support System - Dinas Koperasi & UMKM Kota Denpasar</p>
+</header>
+<div class="wrap">
+
+  <div class="card">
+    <h2>1. Data Alternatif & Kriteria (dapat diubah)</h2>
+    <p class="muted">Alternatif = 4 kecamatan. Kriteria semua bertipe <b>benefit</b>. Data awal: Jumlah UMKM (Diskop UMKM Denpasar 2023), Penduduk (Disdukcapil 2024), Luas (BPS); Kepadatan & Rasio UMKM/1.000 penduduk dihitung otomatis.</p>
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>Alternatif (Kecamatan)</th>
+          <th>C1 · Jumlah UMKM</th>
+          <th>C2 · Penduduk</th>
+          <th>C3 · Kepadatan (jiwa/km²)</th>
+          <th>C4 · Luas (km²)</th>
+          <th>C5 · UMKM/1.000 pddk</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">C3 dan C5 terisi otomatis dari C1, C2, C4. Anda cukup mengisi C1, C2, C4.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Bobot Kriteria oleh Decision Maker</h2>
+    <table>
+      <thead><tr><th>C1 UMKM</th><th>C2 Penduduk</th><th>C3 Kepadatan</th><th>C4 Luas</th><th>C5 Rasio UMKM</th><th>Total</th></tr></thead>
+      <tbody><tr>
+        <td><input class="wt" id="w0" type="number" step="0.01" value="0.30"></td>
+        <td><input class="wt" id="w1" type="number" step="0.01" value="0.15"></td>
+        <td><input class="wt" id="w2" type="number" step="0.01" value="0.20"></td>
+        <td><input class="wt" id="w3" type="number" step="0.01" value="0.10"></td>
+        <td><input class="wt" id="w4" type="number" step="0.01" value="0.25"></td>
+        <td id="wtot" class="wsum">1.00</td>
+      </tr></tbody>
+    </table>
+    <p class="muted">λ (koefisien WASPAS): <input class="wt" id="lam" type="number" step="0.1" min="0" max="1" value="0.5"> (umum: 0.5) · Total bobot harus = 1.00 <span id="wmsg"></span></p>
+    <button class="btn" onclick="hitung()">Hitung WASPAS</button>
+    <button class="btn sec" onclick="reset()">Reset Data Awal</button>
+  </div>
+
+  <div id="out" style="display:none">
+    <div class="card">
+      <h2>3. Matriks Ternormalisasi (benefit: r<sub>ij</sub> = x<sub>ij</sub> / max x<sub>j</sub>)</h2>
+      <div id="normTbl"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>4. WSM (SAW) & WPM</h2><div id="wsmTbl"></div></div>
+      <div class="card"><h2>5. Nilai WASPAS (Qi) & Ranking</h2><div id="rankTbl"></div></div>
+    </div>
+    <div class="card">
+      <h2>6. Visualisasi Ranking</h2>
+      <canvas id="chart" height="120"></canvas>
+    </div>
+    <div class="card">
+      <h2>7. Rekomendasi Keputusan</h2>
+      <p id="rekom" style="font-size:14px;line-height:1.6"></p>
+    </div>
+  </div>
+
+  <p class="foot">Aplikasi SPK WASPAS - Proyek Sistem Pendukung Keputusan: Studi kasus Kota Denpasar</p>
+</div>
+
+<script>
+const DEF=[
+  {n:"Denpasar Selatan",umkm:7873,pop:187111,luas:49.99},
+  {n:"Denpasar Timur",  umkm:4721,pop:122679,luas:22.31},
+  {n:"Denpasar Barat",  umkm:10463,pop:191337,luas:24.13},
+  {n:"Denpasar Utara",  umkm:9569,pop:172143,luas:31.42},
+];
+const CR=["C1","C2","C3","C4","C5"];
+let chart=null;
+
+function buildRows(data){
+  const tb=document.querySelector('#tbl tbody'); tb.innerHTML='';
+  data.forEach((d,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d.n}</td>
+      <td><input type="number" data-i="${i}" data-k="umkm" value="${d.umkm}"></td>
+      <td><input type="number" data-i="${i}" data-k="pop" value="${d.pop}"></td>
+      <td class="c3">-</td>
+      <td><input type="number" step="0.01" data-i="${i}" data-k="luas" value="${d.luas}"></td>
+      <td class="c5">-</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',refreshDerived));
+  refreshDerived();
+}
+function readTable(){
+  const rows=[...document.querySelectorAll('#tbl tbody tr')];
+  return rows.map(r=>{
+    const umkm=+r.querySelector('[data-k=umkm]').value;
+    const pop=+r.querySelector('[data-k=pop]').value;
+    const luas=+r.querySelector('[data-k=luas]').value;
+    return {n:r.children[0].textContent,umkm,pop,luas,dens:pop/luas,ratio:umkm/pop*1000};
+  });
+}
+function refreshDerived(){
+  const rows=[...document.querySelectorAll('#tbl tbody tr')];
+  rows.forEach(r=>{
+    const pop=+r.querySelector('[data-k=pop]').value;
+    const luas=+r.querySelector('[data-k=luas]').value;
+    const umkm=+r.querySelector('[data-k=umkm]').value;
+    r.querySelector('.c3').textContent=(pop/luas).toFixed(1);
+    r.querySelector('.c5').textContent=(umkm/pop*1000).toFixed(2);
+  });
+}
+function weights(){return [0,1,2,3,4].map(i=>+document.getElementById('w'+i).value);}
+function checkW(){
+  const w=weights(); const t=w.reduce((a,b)=>a+b,0);
+  document.getElementById('wtot').textContent=t.toFixed(2);
+  const el=document.getElementById('wmsg');
+  if(Math.abs(t-1)<1e-6){el.textContent='✓ valid';el.className='ok';}
+  else{el.textContent='✗ total ≠ 1';el.className='bad';}
+  return Math.abs(t-1)<1e-6;
+}
+['w0','w1','w2','w3','w4'].forEach(id=>document.getElementById(id).addEventListener('input',checkW));
+
+function hitung(){
+  if(!checkW()){alert('Total bobot harus = 1.00');return;}
+  const data=readTable();
+  const w=weights(); const lam=+document.getElementById('lam').value;
+  const M=data.map(d=>[d.umkm,d.pop,d.dens,d.luas,d.ratio]);
+  const maxc=[0,1,2,3,4].map(j=>Math.max(...M.map(r=>r[j])));
+  const N=M.map(r=>r.map((v,j)=>v/maxc[j]));
+  const wsm=N.map(r=>r.reduce((a,v,j)=>a+v*w[j],0));
+  const wpm=N.map(r=>r.reduce((a,v,j)=>a*Math.pow(v,w[j]),1));
+  const q=wsm.map((s,i)=>lam*s+(1-lam)*wpm[i]);
+  const order=[...q.keys()].sort((a,b)=>q[b]-q[a]);
+  const rank={}; order.forEach((idx,pos)=>rank[idx]=pos+1);
+
+  // normalization table
+  let h='<table><thead><tr><th>Alternatif</th>'+CR.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
+  N.forEach((r,i)=>{h+=`<tr><td>${data[i].n}</td>`+r.map(v=>`<td>${v.toFixed(4)}</td>`).join('')+'</tr>';});
+  h+='</tbody></table>'; document.getElementById('normTbl').innerHTML=h;
+
+  // wsm/wpm
+  let h2='<table><thead><tr><th>Alternatif</th><th>WSM (Σw·r)</th><th>WPM (Πr^w)</th></tr></thead><tbody>';
+  data.forEach((d,i)=>{h2+=`<tr><td>${d.n}</td><td>${wsm[i].toFixed(4)}</td><td>${wpm[i].toFixed(4)}</td></tr>`;});
+  h2+='</tbody></table><p class="muted">Qi = λ·WSM + (1−λ)·WPM</p>';
+  document.getElementById('wsmTbl').innerHTML=h2;
+
+  // ranking
+  let h3='<table><thead><tr><th>Alternatif</th><th>Qi (WASPAS)</th><th>Peringkat</th></tr></thead><tbody>';
+  data.forEach((d,i)=>{h3+=`<tr class="${rank[i]===1?'rank1':''}"><td>${d.n}</td><td>${q[i].toFixed(4)}</td><td>${rank[i]}</td></tr>`;});
+  h3+='</tbody></table>'; document.getElementById('rankTbl').innerHTML=h3;
+
+  // chart
+  const best=order[0];
+  const labels=order.map(i=>data[i].n), vals=order.map(i=>q[i]);
+  document.getElementById('out').style.display='block';
+  if(chart)chart.destroy();
+  chart=new Chart(document.getElementById('chart'),{type:'bar',
+    data:{labels,datasets:[{label:'Nilai Qi (WASPAS)',data:vals,
+      backgroundColor:['#1f6f3f','#2e9e5b','#7cc79a','#c9e3d3']}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:1}}}});
+
+  document.getElementById('rekom').innerHTML=
+    `<span class="badge">Prioritas #1</span> Berdasarkan perhitungan WASPAS, wilayah dengan nilai preferensi tertinggi adalah `+
+    `<b>${data[best].n}</b> (Qi = ${q[best].toFixed(4)}). Wilayah ini direkomendasikan sebagai <b>prioritas utama</b> `+
+    `program pembinaan UMKM. Urutan prioritas lengkap: `+
+    order.map((i,p)=>`${p+1}) ${data[i].n} (${q[i].toFixed(4)})`).join('; ')+'.';
+  document.getElementById('out').scrollIntoView({behavior:'smooth'});
+}
+function reset(){buildRows(DEF);['w0','w1','w2','w3','w4'].forEach((id,i)=>document.getElementById(id).value=[0.30,0.15,0.20,0.10,0.25][i]);document.getElementById('lam').value=0.5;checkW();document.getElementById('out').style.display='none';}
+buildRows(DEF); checkW();
+</script>
+</body>
+</html>
